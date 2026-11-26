@@ -1,0 +1,57 @@
+<%- include('_top') %>
+<div class="admin__head"><h1>Kullanıcılar</h1></div>
+
+<nav class="tabs" aria-label="Role göre">
+  <a href="/admin/kullanicilar" class="<%= !filters.rol ? 'is-active' : '' %>">Tümü</a>
+  <% roles.forEach(r => { %>
+    <a href="/admin/kullanicilar?rol=<%= r %>" class="<%= filters.rol === r ? 'is-active' : '' %>"><%= ROLE_LABELS[r] %> <small><%= counts[r] || 0 %></small></a>
+  <% }) %>
+</nav>
+
+<form class="toolbar" method="get" action="/admin/kullanicilar">
+  <% if (filters.rol) { %><input type="hidden" name="rol" value="<%= filters.rol %>"><% } %>
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="Ad, e-posta veya telefon ara">
+  <button class="btn btn--ghost" type="submit"><%- include('../partials/icon', { name: 'search' }) %> Ara</button>
+</form>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Kullanıcı</th><th>Telefon</th><th>Talep</th><th>Kayıt / Son giriş</th><th>Rol</th><th>Durum</th></tr></thead>
+    <tbody>
+      <% users.forEach(u => { const self = u.id === user.id; %>
+        <tr class="<%= u.is_active ? '' : 'is-muted' %>">
+          <td data-label="Kullanıcı"><strong><%= u.full_name %></strong><% if (self) { %> <span class="chip chip--sm">Siz</span><% } %><br><span class="muted"><%= u.email %></span></td>
+          <td data-label="Telefon"><% if (u.phone) { %><a href="tel:<%= u.phone %>"><%= u.phone %></a><% } else { %>—<% } %></td>
+          <td data-label="Talep"><%= u.request_count %></td>
+          <td data-label="Kayıt / Son giriş" class="nowrap"><%= formatDate(u.created_at) %><br><span class="muted"><%= formatDate(u.last_login_at) %></span></td>
+          <td data-label="Rol">
+            <% if (self) { %>
+              <span class="chip"><%= ROLE_LABELS[u.role] %></span>
+            <% } else { %>
+              <form method="post" action="/admin/kullanicilar/<%= u.id %>/rol">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <select name="role" data-autosubmit class="role-select" aria-label="Rol">
+                  <% roles.forEach(r => { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= ROLE_LABELS[r] %></option><% }) %>
+                </select>
+                <noscript><button class="btn btn--ghost btn--sm">Kaydet</button></noscript>
+              </form>
+            <% } %>
+          </td>
+          <td data-label="Durum">
+            <% if (self) { %>
+              <span class="status status--tamamlandi">Aktif</span>
+            <% } else { %>
+              <form method="post" action="/admin/kullanicilar/<%= u.id %>/durum" data-confirm="<%= u.email %> <%= u.is_active ? 'devre dışı bırakılsın mı? Giriş yapamaz.' : 'yeniden etkinleştirilsin mi?' %>">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button type="submit" class="status <%= u.is_active ? 'status--tamamlandi' : 'status--iptal' %> status-btn"><%= u.is_active ? 'Aktif' : 'Pasif' %></button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% if (!users.length) { %><p class="muted pad">Kullanıcı bulunamadı.</p><% } %>
+</div>
+<p class="muted small-note">Personel yalnızca parça taleplerini görür ve durumlarını günceller. Yönetici ürün, kategori ve kullanıcıları da yönetir.</p>
+<%- include('_bottom') %>

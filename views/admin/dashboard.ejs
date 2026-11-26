@@ -1,0 +1,38 @@
+<%- include('_top') %>
+<div class="admin__head"><h1>Merhaba, <%= user.full_name.split(' ')[0] %></h1>
+  <% if (user.role === 'yonetici') { %><a class="btn btn--primary" href="/admin/urunler/yeni"><%- include('../partials/icon', { name: 'plus' }) %> Yeni ürün</a><% } %>
+</div>
+
+<div class="stats">
+  <a class="stat stat--accent" href="/admin/talepler?durum=yeni"><small>Yeni talep</small><strong><%= requestCounts.yeni || 0 %></strong></a>
+  <a class="stat" href="/admin/talepler?durum=arandi"><small>Arandı</small><strong><%= requestCounts.arandi || 0 %></strong></a>
+  <% if (user.role === 'yonetici') { %>
+    <a class="stat" href="/admin/urunler"><small>Ürün · <%= categoryCount %> kategori</small><strong><%= productCount %></strong></a>
+    <a class="stat" href="/admin/kullanicilar?rol=musteri"><small>Üye müşteri</small><strong><%= userCounts.musteri || 0 %></strong></a>
+  <% } else { %>
+    <a class="stat" href="/admin/talepler?durum=tamamlandi"><small>Tamamlandı</small><strong><%= requestCounts.tamamlandi || 0 %></strong></a>
+    <a class="stat" href="/urunler" target="_blank" rel="noopener"><small>Sitedeki ürün</small><strong><%= productCount %></strong></a>
+  <% } %>
+</div>
+
+<section class="panel">
+  <div class="panel__head"><h2>Son parça talepleri</h2><a class="link" href="/admin/talepler">Tümü <%- include('../partials/icon', { name: 'arrow' }) %></a></div>
+  <% if (latest.length) { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Tarih</th><th>Müşteri</th><th>TV / Parça</th><th>Durum</th></tr></thead>
+        <tbody>
+          <% latest.forEach(r => { %>
+            <tr>
+              <td data-label="Tarih"><%= formatDate(r.created_at) %></td>
+              <td data-label="Müşteri"><strong><%= r.name %></strong><% if (r.user_id) { %> <span class="chip chip--sm">Üye</span><% } %><br><a href="tel:<%= r.phone %>"><%= r.phone %></a></td>
+              <td data-label="TV / Parça"><%= r.tv_model %><br><span class="muted"><%= r.part %></span></td>
+              <td data-label="Durum"><span class="status status--<%= r.status %>"><%= STATUS_LABELS[r.status] %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %><p class="muted">Henüz talep yok.</p><% } %>
+</section>
+<%- include('_bottom') %>

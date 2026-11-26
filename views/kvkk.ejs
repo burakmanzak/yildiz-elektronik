@@ -1,0 +1,70 @@
+<%- include('partials/header') %>
+<div class="wrap">
+  <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a><span>/</span><span aria-current="page">KVKK Aydınlatma Metni</span></nav>
+
+  <article class="legal">
+    <h1>Kişisel Verilerin Korunması Hakkında Aydınlatma Metni</h1>
+    <p class="muted">Son güncelleme: <%= updated %></p>
+
+    <p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi uyarınca, <strong><%= config.company %></strong> ("Firma") tarafından internet sitemiz üzerinden işlenen kişisel verileriniz hakkında sizi bilgilendirmek amacıyla hazırlanmıştır.</p>
+
+    <h2>1. Veri sorumlusu</h2>
+    <p>Kişisel verileriniz, veri sorumlusu sıfatıyla <%= config.company %> (<%= config.location %>) tarafından işlenmektedir.</p>
+
+    <h2>2. İşlenen kişisel veriler</h2>
+    <ul>
+      <li><strong>Kimlik:</strong> ad soyad</li>
+      <li><strong>İletişim:</strong> telefon numarası, e-posta adresi</li>
+      <li><strong>Müşteri işlem:</strong> televizyon marka/modeli, talep edilen parça, ilgili ürün kodu, talep notları ve talebin durumu</li>
+      <li><strong>İşlem güvenliği:</strong> şifrenizin geri döndürülemez biçimde şifrelenmiş (hash) hali, oturum bilgisi, son giriş zamanı ve güvenlik amacıyla geçici olarak tutulan IP adresi</li>
+    </ul>
+    <p>Şifreniz hiçbir zaman açık metin olarak saklanmaz; Firma çalışanları da şifrenizi göremez.</p>
+
+    <h2>3. Kişisel verilerin işlenme amaçları</h2>
+    <ul>
+      <li>Üyelik hesabınızın oluşturulması ve yönetilmesi</li>
+      <li>Sipariş ve parça taleplerinizin alınması, stok ve model uyumluluğu için sizinle iletişime geçilmesi</li>
+      <li>Taleplerinizin durumunun hesabınız üzerinden takip edilebilmesi</li>
+      <li>Hesap ve site güvenliğinin sağlanması, yetkisiz erişimin önlenmesi</li>
+      <li>Hukuki yükümlülüklerin yerine getirilmesi</li>
+    </ul>
+
+    <h2>4. Hukuki sebep ve toplama yöntemi</h2>
+    <p>Kişisel verileriniz; üye kayıt formu, parça talep formu ve hesap ayarları aracılığıyla elektronik ortamda, doğrudan sizden toplanmaktadır. Bu veriler KVKK'nın 5. maddesinin 2. fıkrasında yer alan;</p>
+    <ul>
+      <li>(c) bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması (üyelik, sipariş ve talepler),</li>
+      <li>(ç) veri sorumlusunun hukuki yükümlülüğünü yerine getirebilmesi için zorunlu olması,</li>
+      <li>(f) ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla veri sorumlusunun meşru menfaatleri için zorunlu olması (site ve hesap güvenliği)</li>
+    </ul>
+    <p>hukuki sebeplerine dayanılarak işlenmektedir.</p>
+
+    <h2>5. Kişisel verilerin aktarılması</h2>
+    <p>Kişisel verileriniz pazarlama amacıyla üçüncü kişilerle paylaşılmaz. Veriler yalnızca;</p>
+    <ul>
+      <li>internet sitesinin ve veritabanının barındırıldığı bulut hizmet sağlayıcısının sunucularında, hizmetin sunulabilmesi için saklanır. Bu sunucular yurt dışında bulunabilir; aktarım KVKK'nın 9. maddesine uygun şekilde gerçekleştirilir,</li>
+      <li>yasal bir zorunluluk halinde, talep edilmesi durumunda yetkili kamu kurum ve kuruluşlarıyla paylaşılabilir.</li>
+    </ul>
+
+    <h2>6. Saklama süresi</h2>
+    <p>Üyelik bilgileriniz hesabınız açık olduğu sürece, parça talepleri ise talebin sonuçlanmasından sonra ilgili mevzuatta öngörülen süreler boyunca saklanır. Süre sona erdiğinde veriler silinir, yok edilir veya anonim hale getirilir.</p>
+
+    <h2>7. Çerezler</h2>
+    <p>Sitemizde yalnızca oturumunuzun açık kalması ve form güvenliği için zorunlu olan bir oturum çerezi kullanılır. Reklam veya analiz amaçlı çerez kullanılmamaktadır.</p>
+
+    <h2>8. KVKK kapsamındaki haklarınız</h2>
+    <p>KVKK'nın 11. maddesi uyarınca Firmaya başvurarak;</p>
+    <ul>
+      <li>kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse buna ilişkin bilgi talep etme,</li>
+      <li>işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+      <li>yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme,</li>
+      <li>eksik veya yanlış işlenmişse düzeltilmesini, KVKK'nın 7. maddesindeki şartlar çerçevesinde silinmesini veya yok edilmesini isteme ve bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme,</li>
+      <li>münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonucun ortaya çıkmasına itiraz etme,</li>
+      <li>kanuna aykırı işlenmesi sebebiyle zarara uğramanız halinde zararın giderilmesini talep etme</li>
+    </ul>
+    <p>haklarına sahipsiniz.</p>
+
+    <h2>9. Başvuru</h2>
+    <p>Haklarınıza ilişkin taleplerinizi sitemizdeki <a href="/iletisim">iletişim formu</a> üzerinden "KVKK başvurusu" notuyla bize iletebilirsiniz. Üye iseniz bilgilerinizi <a href="/hesabim">Hesabım</a> sayfasından kendiniz de güncelleyebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.</p>
+  </article>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,48 @@
+<%- include('_top') %>
+<div class="admin__head"><h1>Parça talepleri</h1></div>
+
+<nav class="tabs" aria-label="Duruma göre">
+  <a href="/admin/talepler" class="<%= !status ? 'is-active' : '' %>">Tümü</a>
+  <% statuses.forEach(s => { %>
+    <a href="/admin/talepler?durum=<%= s %>" class="<%= status === s ? 'is-active' : '' %>"><%= STATUS_LABELS[s] %> <small><%= counts[s] || 0 %></small></a>
+  <% }) %>
+</nav>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Tarih</th><th>Müşteri</th><th>TV / Parça</th><th>Not</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+      <% requests.forEach(r => { %>
+        <tr>
+          <td data-label="Tarih" class="nowrap"><%= formatDate(r.created_at) %></td>
+          <td data-label="Müşteri"><strong><%= r.name %></strong><% if (r.user_id) { %> <span class="chip chip--sm">Üye</span><% } %><br>
+            <a href="tel:<%= r.phone %>"><%= r.phone %></a> ·
+            <a href="https://wa.me/90<%= r.phone.slice(1) %>" target="_blank" rel="noopener">WhatsApp</a></td>
+          <td data-label="TV / Parça"><%= r.tv_model %><br><span class="muted"><%= r.part %></span>
+            <% if (r.product_code) { %><br><a href="/urun/<%= r.product_code %>" target="_blank" rel="noopener"><code><%= r.product_code %></code></a><% } %></td>
+          <td data-label="Not" class="t-note"><%= r.message || '—' %></td>
+          <td data-label="Durum">
+            <form method="post" action="/admin/talepler/<%= r.id %>/durum">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="back" value="/admin/talepler<%= status ? '?durum=' + status : '' %>">
+              <select name="status" data-autosubmit class="status-select status--<%= r.status %>" aria-label="Durum">
+                <% statuses.forEach(s => { %><option value="<%= s %>" <%= r.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %>
+              </select>
+              <noscript><button class="btn btn--ghost btn--sm">Kaydet</button></noscript>
+            </form>
+          </td>
+          <td class="actions">
+            <% if (user.role === 'yonetici') { %>
+            <form method="post" action="/admin/talepler/<%= r.id %>/sil" data-confirm="Bu talep silinsin mi?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="icon-btn icon-btn--danger" type="submit" aria-label="Sil"><%- include('../partials/icon', { name: 'trash' }) %></button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% if (!requests.length) { %><p class="muted pad">Bu durumda talep yok.</p><% } %>
+</div>
+<%- include('_bottom') %>

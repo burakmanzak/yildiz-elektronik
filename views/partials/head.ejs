@@ -1,0 +1,38 @@
+<%
+  const pageTitle = title ? `${title} | ${config.company}` : config.company;
+  const og = locals.og || {};
+  const desc = og.description || locals.metaDescription || 'Yıldız Elektronik — TV anakart, besleme kartı, T-Con, panel sürücü, hoparlör, buton & IR modülü ve TV ayağı. Model veya parça koduyla arayın.';
+  const abs = u => (/^https?:\/\//i.test(u) ? u : baseUrl + u);
+  const ogImage = abs(og.image || '/img/og-default.jpg');
+  const ogUrl = baseUrl + (og.path || path);
+%><!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= pageTitle %></title>
+  <meta name="description" content="<%= desc %>">
+  <meta name="theme-color" content="#769FCD">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+
+  <!-- Paylaşım önizlemesi (WhatsApp, Facebook, X, Telegram...) -->
+  <meta property="og:site_name" content="<%= config.company %>">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:type" content="<%= og.type || 'website' %>">
+  <meta property="og:title" content="<%= og.title || pageTitle %>">
+  <meta property="og:description" content="<%= desc %>">
+  <meta property="og:url" content="<%= ogUrl %>">
+  <meta property="og:image" content="<%= ogImage %>">
+  <% if (og.imageWidth) { %><meta property="og:image:width" content="<%= og.imageWidth %>">
+  <meta property="og:image:height" content="<%= og.imageHeight %>"><% } else if (!og.image) { %><meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630"><% } %>
+  <meta property="og:image:alt" content="<%= og.title || pageTitle %>">
+  <meta name="twitter:card" content="<%= og.image ? 'summary' : 'summary_large_image' %>">
+  <% if (og.price) { %><meta property="product:price:amount" content="<%= og.price %>">
+  <meta property="product:price:currency" content="TRY"><% } %>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=2">
+</head>

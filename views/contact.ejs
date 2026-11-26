@@ -1,0 +1,97 @@
+<%- include('partials/header') %>
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a><span>/</span><span aria-current="page">İletişim</span></nav>
+
+  <div class="contact">
+    <section class="contact__info">
+      <h1>İletişim & Sipariş</h1>
+      <p class="muted"><%= canContact ? 'Siparişler telefon ve WhatsApp üzerinden alınır.' : 'Sipariş hattımız ve WhatsApp numaramız üyelerimize açıktır.' %></p>
+      <div class="contact__cards">
+        <% if (canContact) { %>
+        <a class="ccard" href="tel:<%= config.phoneTel %>">
+          <span class="ccard__icon"><%- include('partials/icon', { name: 'phone' }) %></span>
+          <span><small>Telefonla sipariş</small><strong><%= config.phoneDisplay %></strong></span>
+        </a>
+        <a class="ccard ccard--wa" href="<%= waLink('Merhaba, sipariş vermek istiyorum.') %>" target="_blank" rel="noopener">
+          <span class="ccard__icon"><%- include('partials/icon', { name: 'whatsapp' }) %></span>
+          <span><small>WhatsApp ile sipariş</small><strong><%= config.phoneDisplay %></strong></span>
+        </a>
+        <% } else { %>
+        <a class="ccard" href="<%= loginLink() %>">
+          <span class="ccard__icon"><%- include('partials/icon', { name: 'lock' }) %></span>
+          <span><small>Telefon ve WhatsApp</small><strong>Görmek için giriş yapın</strong></span>
+        </a>
+        <a class="ccard" href="/uye-ol">
+          <span class="ccard__icon"><%- include('partials/icon', { name: 'user' }) %></span>
+          <span><small>Hesabınız yok mu?</small><strong>Üye olun</strong></span>
+        </a>
+        <% } %>
+        <div class="ccard ccard--static">
+          <span class="ccard__icon"><%- include('partials/icon', { name: 'pin' }) %></span>
+          <span><small>Konum</small><strong><%= config.location %></strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact__form" id="form" aria-labelledby="form-h">
+      <h2 id="form-h">Parça talep formu</h2>
+      <p class="muted">Sitede bulamadığınız parça için bilgilerinizi bırakın, sizi arayalım.</p>
+      <% if (!locals.user) { %><p class="form-tip"><a href="/giris">Giriş yapın</a> veya <a href="/uye-ol">üye olun</a>; talebinizin durumunu hesabınızdan takip edin.</p><% } %>
+
+      <% if (product) { %>
+        <div class="picked">
+          <img src="<%= product.image_url || '/img/placeholder.svg' %>" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/img/placeholder.svg'">
+          <div><small><%= product.code %></small><strong><%= product.title %></strong></div>
+        </div>
+      <% } %>
+
+      <% if (Object.keys(errors).length) { %>
+        <div class="alert alert--error" role="alert">Lütfen işaretli alanları kontrol edin.</div>
+      <% } %>
+
+      <form method="post" action="/iletisim" class="form" novalidate data-validate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="product_code" value="<%= values.product_code || '' %>">
+        <div class="hp" aria-hidden="true"><label>Web sitesi <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="form__row">
+          <div class="field <%= errors.name ? 'has-error' : '' %>">
+            <label for="name">Ad soyad</label>
+            <input id="name" name="name" value="<%= values.name || '' %>" required minlength="3" maxlength="60" autocomplete="name">
+            <p class="field__err" data-err="name"><%= errors.name || '' %></p>
+          </div>
+          <div class="field <%= errors.phone ? 'has-error' : '' %>">
+            <label for="phone">Telefon</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" value="<%= values.phone || '' %>" required placeholder="05xx xxx xx xx" autocomplete="tel">
+            <p class="field__err" data-err="phone"><%= errors.phone || '' %></p>
+          </div>
+        </div>
+        <div class="form__row">
+          <div class="field <%= errors.tv_model ? 'has-error' : '' %>">
+            <label for="tv_model">TV marka / model</label>
+            <input id="tv_model" name="tv_model" value="<%= values.tv_model || '' %>" required minlength="2" maxlength="60" placeholder="ör. Samsung UE48H5570AS">
+            <p class="field__err" data-err="tv_model"><%= errors.tv_model || '' %></p>
+          </div>
+          <div class="field <%= errors.part ? 'has-error' : '' %>">
+            <label for="part">İstenen parça</label>
+            <input id="part" name="part" value="<%= values.part || '' %>" required minlength="2" maxlength="80" placeholder="ör. Anakart, BN41-02156A">
+            <p class="field__err" data-err="part"><%= errors.part || '' %></p>
+          </div>
+        </div>
+        <div class="field <%= errors.message ? 'has-error' : '' %>">
+          <label for="message">Not <span class="muted">(isteğe bağlı)</span></label>
+          <textarea id="message" name="message" rows="4" maxlength="500" placeholder="Arıza belirtisi, kart üzerindeki kod vb."><%= values.message || '' %></textarea>
+          <p class="field__err" data-err="message"><%= errors.message || '' %></p>
+        </div>
+        <div class="field field--check <%= errors.kvkk ? 'has-error' : '' %>">
+          <label><input type="checkbox" name="kvkk" required <%= values.kvkk ? 'checked' : '' %>> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; bilgilerimin bu talep için benimle iletişime geçilmesi amacıyla kullanılmasını kabul ediyorum.</span></label>
+          <p class="field__err" data-err="kvkk"><%= errors.kvkk || '' %></p>
+        </div>
+        <button class="btn btn--primary btn--lg" type="submit">Talebi gönder</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

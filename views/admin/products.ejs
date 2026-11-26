@@ -1,0 +1,48 @@
+<%- include('_top') %>
+<div class="admin__head"><h1>Ürünler <small class="muted"><%= total %></small></h1>
+  <a class="btn btn--primary" href="/admin/urunler/yeni"><%- include('../partials/icon', { name: 'plus' }) %> Yeni ürün</a>
+</div>
+
+<form class="toolbar" method="get" action="/admin/urunler">
+  <input type="search" name="q" value="<%= filters.q %>" placeholder="Kod, başlık, marka, model ara">
+  <select name="kategori" data-autosubmit>
+    <option value="">Tüm kategoriler</option>
+    <% categories.forEach(c => { %><option value="<%= c.slug %>" <%= filters.kategori === c.slug ? 'selected' : '' %>><%= c.name %></option><% }) %>
+  </select>
+  <button class="btn btn--ghost" type="submit"><%- include('../partials/icon', { name: 'search' }) %> Ara</button>
+</form>
+
+<div class="table-wrap">
+  <table class="table table--products">
+    <thead><tr><th></th><th>Kod</th><th>Ürün</th><th>Kategori</th><th>Fiyat</th><th>Stok</th><th></th></tr></thead>
+    <tbody>
+      <% items.forEach(p => { const s = STOCK_LABELS[p.stock]; %>
+        <tr>
+          <td class="thumb"><img src="<%= p.image_url || '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/img/placeholder.svg'"></td>
+          <td data-label="Kod"><code><%= p.code %></code><% if (p.featured) { %> <span class="chip chip--sm">Öne çıkan</span><% } %></td>
+          <td data-label="Ürün" class="t-title"><a href="/urun/<%= p.code %>" target="_blank" rel="noopener"><%= p.title %></a></td>
+          <td data-label="Kategori"><%= p.category_name %></td>
+          <td data-label="Fiyat" class="nowrap"><%= formatPrice(p.price) %></td>
+          <td data-label="Stok"><span class="badge badge--<%= s.cls %> badge--static"><%= s.text %></span></td>
+          <td class="actions">
+            <a class="icon-btn" href="/admin/urunler/<%= p.id %>/duzenle" aria-label="Düzenle"><%- include('../partials/icon', { name: 'edit' }) %></a>
+            <form method="post" action="/admin/urunler/<%= p.id %>/sil" data-confirm="<%= p.code %> silinsin mi? Bu işlem geri alınamaz.">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="icon-btn icon-btn--danger" type="submit" aria-label="Sil"><%- include('../partials/icon', { name: 'trash' }) %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% if (!items.length) { %><p class="muted pad">Sonuç yok.</p><% } %>
+</div>
+
+<% if (pages > 1) { %>
+  <nav class="pager" aria-label="Sayfalar">
+    <% for (let i = 1; i <= pages; i++) { %>
+      <a href="<%= queryUrl('/admin/urunler', filters, { sayfa: i }) %>" class="<%= i === page ? 'is-active' : '' %>"><%= i %></a>
+    <% } %>
+  </nav>
+<% } %>
+<%- include('_bottom') %>

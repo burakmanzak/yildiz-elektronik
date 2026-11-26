@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<body class="admin">
+<header class="admin__bar">
+  <a href="/admin" class="brand brand--light">
+    <img src="/img/logo-mark-white.png" alt="" width="30" height="30">
+    <span class="brand__text"><strong>YILDIZ</strong><span>Yönetim</span></span>
+  </a>
+  <nav class="admin__nav" aria-label="Yönetim">
+    <a href="/admin" class="<%= path === '/admin' ? 'is-active' : '' %>"><%- include('../partials/icon', { name: 'home' }) %> Panel</a>
+    <% if (user.role === 'yonetici') { %>
+    <a href="/admin/urunler" class="<%= path.startsWith('/admin/urunler') ? 'is-active' : '' %>"><%- include('../partials/icon', { name: 'box' }) %> Ürünler</a>
+    <a href="/admin/kategoriler" class="<%= path.startsWith('/admin/kategoriler') ? 'is-active' : '' %>"><%- include('../partials/icon', { name: 'grid' }) %> Kategoriler</a>
+    <a href="/admin/kullanicilar" class="<%= path.startsWith('/admin/kullanicilar') ? 'is-active' : '' %>"><%- include('../partials/icon', { name: 'users' }) %> Kullanıcılar</a>
+    <% } %>
+    <a href="/admin/talepler" class="<%= path.startsWith('/admin/talepler') ? 'is-active' : '' %>"><%- include('../partials/icon', { name: 'inbox' }) %> Talepler</a>
+  </nav>
+  <div class="admin__right">
+    <a href="/" target="_blank" rel="noopener" class="admin__site"><%- include('../partials/icon', { name: 'external' }) %> <span class="hide-sm">Siteyi aç</span></a>
+    <span class="admin__who hide-sm"><span class="avatar avatar--sm"><%= initials(user.full_name) %></span><%= ROLE_LABELS[user.role] %></span>
+    <form method="post" action="/cikis">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button type="submit" class="admin__logout"><%- include('../partials/icon', { name: 'logout' }) %> <span class="hide-sm">Çıkış</span></button>
+    </form>
+  </div>
+</header>
+<main class="admin__main">
+<% if (flash) { %><div class="alert alert--<%= flash.type %>" role="status"><%= flash.text %></div><% } %>

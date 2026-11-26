@@ -1,0 +1,26 @@
+{
+  "name": "yildiz-elektronik",
+  "version": "1.0.0",
+  "description": "Yıldız Elektronik — TV yedek parça satış sitesi (Node.js + Express + SQL Server)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "yonetici-olustur": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "veritabani-olustur": "node --env-file-if-exists=.env scripts/create-database.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "mssql": "^12.8.1",
+    "multer": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "private": true
+}

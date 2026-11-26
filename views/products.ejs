@@ -1,0 +1,83 @@
+<%- include('partials/header') %>
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Konum">
+    <a href="/">Ana sayfa</a><span>/</span><a href="/urunler">Ürünler</a>
+    <% if (activeCategory) { %><span>/</span><span aria-current="page"><%= activeCategory.name %></span><% } %>
+  </nav>
+
+  <div class="listing">
+    <aside class="filters" id="filters">
+      <details open class="filters__box">
+        <summary><%- include('partials/icon', { name: 'filter' }) %> Filtreler</summary>
+        <div class="filters__group">
+          <h3>Kategori</h3>
+          <ul>
+            <li><a href="<%= queryUrl('/urunler', filters, { kategori: '', sayfa: 1 }) %>" class="<%= !filters.kategori ? 'is-active' : '' %>">Tümü</a></li>
+            <% categories.forEach(c => { %>
+              <li><a href="<%= queryUrl('/urunler', filters, { kategori: c.slug, sayfa: 1 }) %>" class="<%= filters.kategori === c.slug ? 'is-active' : '' %>"><%= c.name %> <small><%= c.product_count %></small></a></li>
+            <% }) %>
+          </ul>
+        </div>
+        <div class="filters__group">
+          <h3>Marka</h3>
+          <ul class="filters__brands">
+            <li><a href="<%= queryUrl('/urunler', filters, { marka: '', sayfa: 1 }) %>" class="<%= !filters.marka ? 'is-active' : '' %>">Tümü</a></li>
+            <% brands.forEach(b => { %>
+              <li><a href="<%= queryUrl('/urunler', filters, { marka: b.brand, sayfa: 1 }) %>" class="<%= filters.marka === b.brand ? 'is-active' : '' %>"><%= b.brand %> <small><%= b.n %></small></a></li>
+            <% }) %>
+          </ul>
+        </div>
+      </details>
+    </aside>
+
+    <section class="results" aria-labelledby="results-h">
+      <div class="results__head">
+        <div>
+          <h1 id="results-h"><%= title %></h1>
+          <p class="muted"><%= total %> ürün<% if (filters.marka) { %> · <%= filters.marka %> <a class="clear" href="<%= queryUrl('/urunler', filters, { marka: '', sayfa: 1 }) %>" aria-label="Marka filtresini kaldır">×</a><% } %><% if (filters.q) { %> · "<%= filters.q %>" <a class="clear" href="<%= queryUrl('/urunler', filters, { q: '', sayfa: 1 }) %>" aria-label="Aramayı temizle">×</a><% } %></p>
+        </div>
+        <form method="get" action="/urunler" class="sort">
+          <% ['q', 'kategori', 'marka'].forEach(k => { if (filters[k]) { %><input type="hidden" name="<%= k %>" value="<%= filters[k] %>"><% } }) %>
+          <label for="sirala">Sırala</label>
+          <select id="sirala" name="sirala" data-autosubmit>
+            <option value="">Önerilen</option>
+            <option value="fiyat-artan" <%= filters.sirala === 'fiyat-artan' ? 'selected' : '' %>>Fiyat: düşükten yükseğe</option>
+            <option value="fiyat-azalan" <%= filters.sirala === 'fiyat-azalan' ? 'selected' : '' %>>Fiyat: yüksekten düşüğe</option>
+            <option value="yeni" <%= filters.sirala === 'yeni' ? 'selected' : '' %>>En yeni</option>
+          </select>
+          <noscript><button class="btn btn--ghost btn--sm">Uygula</button></noscript>
+        </form>
+      </div>
+
+      <% if (items.length) { %>
+        <div class="grid grid--3">
+          <% items.forEach(p => { %><%- include('partials/product-card', { p }) %><% }) %>
+        </div>
+        <% if (pages > 1) { %>
+          <nav class="pager" aria-label="Sayfalar">
+            <% if (page > 1) { %><a href="<%= queryUrl('/urunler', filters, { sayfa: page - 1 }) %>">‹ Önceki</a><% } %>
+            <% for (let i = 1; i <= pages; i++) { %>
+              <a href="<%= queryUrl('/urunler', filters, { sayfa: i }) %>" class="<%= i === page ? 'is-active' : '' %>" <%- i === page ? 'aria-current="page"' : '' %>><%= i %></a>
+            <% } %>
+            <% if (page < pages) { %><a href="<%= queryUrl('/urunler', filters, { sayfa: page + 1 }) %>">Sonraki ›</a><% } %>
+          </nav>
+        <% } %>
+      <% } else { %>
+        <div class="empty">
+          <%- include('partials/icon', { name: 'search', cls: 'icon--xl' }) %>
+          <h2>Bu aramaya uygun ürün bulunamadı</h2>
+          <p>Parça stoğumuzda olabilir ama sitede listelenmemiş olabilir. Modelinizi yazın, kontrol edelim.</p>
+          <div class="empty__actions">
+            <% if (canContact) { %>
+            <a class="btn btn--primary" href="<%= waLink('Merhaba, şu parçayı arıyorum: ' + (filters.q || '')) %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %> WhatsApp'tan sor</a>
+            <% } %>
+            <a class="btn btn--ghost" href="/iletisim">Parça talebi bırak</a>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

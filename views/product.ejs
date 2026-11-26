@@ -1,0 +1,61 @@
+<%- include('partials/header') %>
+<% const s = STOCK_LABELS[product.stock] || STOCK_LABELS.stokta; %>
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="Konum">
+    <a href="/">Ana sayfa</a><span>/</span>
+    <a href="/urunler?kategori=<%= product.category %>"><%= product.category_name %></a><span>/</span>
+    <span aria-current="page"><%= product.code %></span>
+  </nav>
+
+  <article class="pdp">
+    <div class="pdp__media">
+      <img src="<%= product.image_url || '/img/placeholder.svg' %>" alt="<%= product.title %>" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/img/placeholder.svg'">
+    </div>
+
+    <div class="pdp__info">
+      <div class="card__meta"><span class="chip"><%= product.brand %></span><span class="badge badge--<%= s.cls %> badge--static"><%= s.text %></span></div>
+      <h1 class="pdp__title"><%= product.title %></h1>
+
+      <dl class="specs">
+        <div><dt>Ürün kodu</dt><dd><%= product.code %></dd></div>
+        <div><dt>Marka</dt><dd><%= product.brand %></dd></div>
+        <% if (product.tv_model) { %><div><dt>TV modeli</dt><dd><%= product.tv_model %></dd></div><% } %>
+        <div><dt>Kategori</dt><dd><a href="/urunler?kategori=<%= product.category %>"><%= product.category_name %></a></dd></div>
+      </dl>
+
+      <div class="pdp__buy">
+        <span class="price price--xl"><%= formatPrice(product.price) %></span>
+        <% if (product.stock !== 'tukendi' && !canContact) { %>
+          <a class="btn btn--primary btn--lg" href="<%= loginLink() %>"><%- include('partials/icon', { name: 'lock' }) %> Sipariş vermek için giriş yapın</a>
+          <a class="btn btn--ghost btn--lg" href="/uye-ol">Hesabınız yok mu? Üye olun</a>
+          <p class="buy-note">Sipariş hattımız ve WhatsApp numaramız üye girişinden sonra görünür.</p>
+        <% } else if (product.stock !== 'tukendi') { %>
+          <a class="btn btn--primary btn--lg" href="<%= waLink(orderMessage(product)) %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %> WhatsApp ile sipariş ver</a>
+          <a class="btn btn--ghost btn--lg" href="tel:<%= config.phoneTel %>"><%- include('partials/icon', { name: 'phone' }) %> Telefonla sipariş: <%= config.phoneDisplay %></a>
+        <% } else { %>
+          <a class="btn btn--primary btn--lg" href="/iletisim?urun=<%= product.code %>">Stoğa girince haber ver</a>
+        <% } %>
+      </div>
+
+      <ul class="ticks">
+        <li><%- include('partials/icon', { name: 'check' }) %> Sipariş öncesi stok ve model uyumluluğu teyit edilir.</li>
+        <li><%- include('partials/icon', { name: 'check' }) %> WhatsApp mesajında ürün kodu ve fiyat hazır gelir.</li>
+        <li><%- include('partials/icon', { name: 'check' }) %> Kartınızın üzerindeki kodu göndermeniz eşleştirmeyi hızlandırır.</li>
+      </ul>
+
+      <% if (product.description) { %><div class="pdp__desc"><h2>Açıklama</h2><p><%= product.description %></p></div><% } %>
+    </div>
+  </article>
+
+  <% if (related.length) { %>
+    <section class="section section--flush">
+      <div class="section__head"><h2>Benzer ürünler</h2><a class="link" href="/urunler?kategori=<%= product.category %>">Kategoriye git <%- include('partials/icon', { name: 'arrow' }) %></a></div>
+      <div class="grid">
+        <% related.forEach(p => { %><%- include('partials/product-card', { p }) %><% }) %>
+      </div>
+    </section>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,93 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a><span>/</span><span aria-current="page">Hesabım</span></nav>
+
+  <div class="account">
+    <aside class="account__card">
+      <span class="avatar avatar--lg"><%= initials(user.full_name) %></span>
+      <h1><%= user.full_name %></h1>
+      <p class="muted"><%= user.email %></p>
+      <span class="chip"><%= ROLE_LABELS[user.role] %></span>
+      <div class="account__actions">
+        <a class="btn btn--primary btn--block" href="/iletisim"><%- include('../partials/icon', { name: 'inbox' }) %> Yeni parça talebi</a>
+        <% if (user.role !== 'musteri') { %><a class="btn btn--ghost btn--block" href="/admin"><%- include('../partials/icon', { name: 'grid' }) %> Yönetim paneli</a><% } %>
+        <form method="post" action="/cikis"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--ghost btn--block" type="submit"><%- include('../partials/icon', { name: 'logout' }) %> Çıkış yap</button></form>
+      </div>
+    </aside>
+
+    <div class="account__main">
+      <section class="panel" id="talepler" aria-labelledby="req-h">
+        <div class="panel__head"><h2 id="req-h">Parça taleplerim</h2><a class="link" href="/iletisim">Yeni talep <%- include('../partials/icon', { name: 'arrow' }) %></a></div>
+        <% if (requests.length) { %>
+          <ul class="reqlist">
+            <% requests.forEach(r => { %>
+              <li>
+                <div>
+                  <strong><%= r.part %></strong>
+                  <span class="muted"><%= r.tv_model %><% if (r.product_code) { %> · <a href="/urun/<%= r.product_code %>"><%= r.product_code %></a><% } %></span>
+                  <% if (r.message) { %><p class="reqlist__msg"><%= r.message %></p><% } %>
+                </div>
+                <div class="reqlist__meta">
+                  <span class="status status--<%= r.status %>"><%= STATUS_LABELS[r.status] %></span>
+                  <small class="muted"><%= formatDate(r.created_at) %></small>
+                </div>
+              </li>
+            <% }) %>
+          </ul>
+        <% } else { %>
+          <div class="empty empty--sm">
+            <p>Henüz parça talebiniz yok. Sitede bulamadığınız bir parça için talep bırakabilirsiniz.</p>
+            <a class="btn btn--primary" href="/iletisim">Parça talebi bırak</a>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="panel" aria-labelledby="pf-h">
+        <h2 id="pf-h">Bilgilerim</h2>
+        <form method="post" action="/hesabim" class="form" novalidate data-validate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form__row">
+            <div class="field <%= profileErrors.full_name ? 'has-error' : '' %>">
+              <label for="full_name">Ad soyad</label>
+              <input id="full_name" name="full_name" value="<%= profile.full_name %>" required minlength="3" maxlength="60" autocomplete="name">
+              <p class="field__err" data-err="full_name"><%= profileErrors.full_name || '' %></p>
+            </div>
+            <div class="field <%= profileErrors.phone ? 'has-error' : '' %>">
+              <label for="phone">Telefon</label>
+              <input id="phone" name="phone" type="tel" value="<%= profile.phone || '' %>" required autocomplete="tel">
+              <p class="field__err" data-err="phone"><%= profileErrors.phone || '' %></p>
+            </div>
+          </div>
+          <div class="field"><label for="em">E-posta</label><input id="em" value="<%= user.email %>" disabled></div>
+          <div class="form__actions"><button class="btn btn--primary" type="submit">Kaydet</button></div>
+        </form>
+      </section>
+
+      <details class="panel panel--details" <%= locals.openPw ? 'open' : '' %>>
+        <summary><%- include('../partials/icon', { name: 'lock' }) %> Şifre değiştir</summary>
+        <form method="post" action="/hesabim/sifre" class="form" novalidate data-validate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field <%= pwErrors.current ? 'has-error' : '' %>">
+            <label for="current">Mevcut şifre</label>
+            <input id="current" name="current" type="password" required autocomplete="current-password">
+            <p class="field__err" data-err="current"><%= pwErrors.current || '' %></p>
+          </div>
+          <div class="form__row">
+            <div class="field <%= pwErrors.password ? 'has-error' : '' %>">
+              <label for="npw">Yeni şifre</label>
+              <input id="npw" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" data-password>
+              <p class="field__err" data-err="password"><%= pwErrors.password || '' %></p>
+            </div>
+            <div class="field <%= pwErrors.password2 ? 'has-error' : '' %>">
+              <label for="npw2">Yeni şifre (tekrar)</label>
+              <input id="npw2" name="password2" type="password" required autocomplete="new-password" data-match="#npw">
+              <p class="field__err" data-err="password2"><%= pwErrors.password2 || '' %></p>
+            </div>
+          </div>
+          <div class="form__actions"><button class="btn btn--primary" type="submit">Şifreyi değiştir</button></div>
+        </form>
+      </details>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

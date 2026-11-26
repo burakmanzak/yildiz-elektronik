@@ -1,0 +1,12 @@
+<% if (locals.layoutAdmin && locals.user && user.role !== 'musteri') { %><%- include('admin/_top') %><% } else { %><%- include('partials/header') %><% } %>
+<div class="wrap">
+  <div class="empty empty--page">
+    <h1><%= title %></h1>
+    <p><%= message %></p>
+    <div class="empty__actions">
+      <a class="btn btn--primary" href="/">Ana sayfaya dön</a>
+      <a class="btn btn--ghost" href="/urunler">Ürünlere göz at</a>
+    </div>
+  </div>
+</div>
+<% if (locals.layoutAdmin && locals.user && user.role !== 'musteri') { %><%- include('admin/_bottom') %><% } else { %><%- include('partials/footer') %><% } %>

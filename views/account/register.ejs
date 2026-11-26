@@ -1,0 +1,58 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <div class="auth">
+    <section class="auth__box" aria-labelledby="auth-h">
+      <h1 id="auth-h">Üye ol</h1>
+      <p class="muted">Sipariş hattımıza erişmek ve taleplerinizi takip etmek için hesap oluşturun.</p>
+      <% if (Object.keys(errors).length) { %><div class="alert alert--error" role="alert">Lütfen işaretli alanları kontrol edin.</div><% } %>
+      <form method="post" action="/uye-ol" class="form" novalidate data-validate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field <%= errors.full_name ? 'has-error' : '' %>">
+          <label for="full_name">Ad soyad</label>
+          <input id="full_name" name="full_name" value="<%= values.full_name || '' %>" required minlength="3" maxlength="60" autocomplete="name">
+          <p class="field__err" data-err="full_name"><%= errors.full_name || '' %></p>
+        </div>
+        <div class="form__row">
+          <div class="field <%= errors.email ? 'has-error' : '' %>">
+            <label for="email">E-posta</label>
+            <input id="email" name="email" type="email" value="<%= values.email || '' %>" required maxlength="120" autocomplete="email">
+            <p class="field__err" data-err="email"><%= errors.email || '' %></p>
+          </div>
+          <div class="field <%= errors.phone ? 'has-error' : '' %>">
+            <label for="phone">Telefon</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" value="<%= values.phone || '' %>" required placeholder="05xx xxx xx xx" autocomplete="tel">
+            <p class="field__err" data-err="phone"><%= errors.phone || '' %></p>
+          </div>
+        </div>
+        <div class="form__row">
+          <div class="field <%= errors.password ? 'has-error' : '' %>">
+            <label for="password">Şifre</label>
+            <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" data-password>
+            <p class="field__hint">En az 8 karakter, bir harf ve bir rakam.</p>
+            <p class="field__err" data-err="password"><%= errors.password || '' %></p>
+          </div>
+          <div class="field <%= errors.password2 ? 'has-error' : '' %>">
+            <label for="password2">Şifre (tekrar)</label>
+            <input id="password2" name="password2" type="password" required autocomplete="new-password" data-match="#password">
+            <p class="field__err" data-err="password2"><%= errors.password2 || '' %></p>
+          </div>
+        </div>
+        <div class="field field--check <%= errors.kvkk ? 'has-error' : '' %>">
+          <label><input type="checkbox" name="kvkk" required <%= values.kvkk ? 'checked' : '' %>> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; bilgilerimin üyelik, sipariş ve parça talepleri kapsamında işlenmesini kabul ediyorum.</span></label>
+          <p class="field__err" data-err="kvkk"><%= errors.kvkk || '' %></p>
+        </div>
+        <button class="btn btn--primary btn--block btn--lg" type="submit">Hesap oluştur</button>
+      </form>
+      <p class="auth__alt">Zaten üye misiniz? <a href="/giris">Giriş yapın</a></p>
+    </section>
+    <aside class="auth__side">
+      <h2>Üyelikle neler yapabilirsiniz?</h2>
+      <ul class="ticks">
+        <li><%- include('../partials/icon', { name: 'check' }) %> Sipariş hattımızı ve WhatsApp numaramızı görün</li>
+        <li><%- include('../partials/icon', { name: 'check' }) %> Ürün sayfasından tek tıkla, ürün kodu hazır mesajla sipariş verin</li>
+        <li><%- include('../partials/icon', { name: 'check' }) %> Parça taleplerinizin durumunu takip edin</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+<%- include('../partials/footer') %>

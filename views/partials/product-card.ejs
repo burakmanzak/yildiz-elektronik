@@ -1,0 +1,21 @@
+<% const s = STOCK_LABELS[p.stock] || STOCK_LABELS.stokta; %>
+<article class="card">
+  <a class="card__media" href="/urun/<%= p.code %>" tabindex="-1" aria-hidden="true">
+    <img src="<%= p.image_url || '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/img/placeholder.svg'">
+    <span class="badge badge--<%= s.cls %>"><%= s.text %></span>
+  </a>
+  <div class="card__body">
+    <div class="card__meta"><span class="chip"><%= p.brand %></span><span class="code"><%= p.code %></span></div>
+    <h3 class="card__title"><a href="/urun/<%= p.code %>"><%= p.title %></a></h3>
+    <div class="card__foot">
+      <span class="price"><%= formatPrice(p.price) %></span>
+      <% if (p.stock !== 'tukendi' && !canContact) { %>
+        <a class="btn btn--primary btn--sm" href="<%= loginLink('/urun/' + p.code) %>" aria-label="<%= p.code %> siparişi için giriş yapın"><%- include('icon', { name: 'lock' }) %> Sipariş ver</a>
+      <% } else if (p.stock !== 'tukendi') { %>
+        <a class="btn btn--primary btn--sm" href="<%= waLink(orderMessage(p)) %>" target="_blank" rel="noopener" aria-label="<%= p.code %> için WhatsApp ile sipariş ver"><%- include('icon', { name: 'whatsapp' }) %> Sipariş</a>
+      <% } else { %>
+        <a class="btn btn--ghost btn--sm" href="/iletisim?urun=<%= p.code %>">Talep bırak</a>
+      <% } %>
+    </div>
+  </div>
+</article>

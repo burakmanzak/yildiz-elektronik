@@ -1,0 +1,67 @@
+<%- include('head') %>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<div class="topbar">
+  <div class="wrap topbar__in">
+    <span><%= canContact ? 'Siparişler telefon ve WhatsApp üzerinden alınır' : 'Sipariş hattımız ve WhatsApp numaramız üyelerimize açıktır' %></span>
+    <span class="topbar__right">
+      <% if (canContact) { %>
+        <a href="tel:<%= config.phoneTel %>"><%- include('icon', { name: 'phone' }) %> <%= config.phoneDisplay %></a>
+      <% } else { %>
+        <a href="<%= loginLink() %>"><%- include('icon', { name: 'lock' }) %> Sipariş hattı için giriş yapın</a>
+      <% } %>
+      <span class="hide-sm"><%- include('icon', { name: 'pin' }) %> <%= config.location %></span>
+      <% if (locals.user) { %>
+        <form method="post" action="/cikis" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="linklike">Çıkış</button></form>
+      <% } %>
+    </span>
+  </div>
+</div>
+
+<header class="header">
+  <div class="wrap header__in">
+    <a href="/" class="brand" aria-label="<%= config.company %> ana sayfa">
+      <img src="/img/logo-mark.png" alt="" width="40" height="40">
+      <span class="brand__text"><strong>YILDIZ</strong><span>Elektronik</span></span>
+    </a>
+
+    <form class="search" action="/urunler" method="get" role="search">
+      <label class="sr-only" for="hq">Ürün ara</label>
+      <input id="hq" type="search" name="q" value="<%= (locals.filters && filters.q) || '' %>" placeholder="TV modeli veya parça kodu (ör. UE48H5570AS, BN41-02156A)" autocomplete="off">
+      <button type="submit" aria-label="Ara"><%- include('icon', { name: 'search' }) %></button>
+    </form>
+
+    <div class="header__actions">
+      <% if (locals.user) { %>
+        <a class="account-btn" href="<%= user.role === 'musteri' ? '/hesabim' : '/admin' %>" title="<%= user.full_name %>">
+          <span class="avatar"><%= initials(user.full_name) %></span><span class="hide-md"><%= user.role === 'musteri' ? 'Hesabım' : 'Panel' %></span>
+        </a>
+      <% } else { %>
+        <a class="btn btn--ghost" href="<%= loginLink() %>"><%- include('icon', { name: 'user' }) %><span class="hide-sm">Giriş</span></a>
+      <% } %>
+      <% if (canContact) { %>
+        <a class="btn btn--ghost hide-md" href="tel:<%= config.phoneTel %>"><%- include('icon', { name: 'phone' }) %> Ara</a>
+        <a class="btn btn--primary" href="<%= waLink('Merhaba, ürün siparişi / stok bilgisi almak istiyorum.') %>" target="_blank" rel="noopener"><%- include('icon', { name: 'whatsapp' }) %><span class="hide-sm">WhatsApp</span></a>
+      <% } else { %>
+        <a class="btn btn--primary hide-sm" href="/uye-ol">Üye ol</a>
+      <% } %>
+      <button class="menu-btn" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="catnav" data-menu><%- include('icon', { name: 'menu' }) %></button>
+    </div>
+  </div>
+
+  <nav class="catnav" id="catnav" aria-label="Kategoriler">
+    <div class="wrap catnav__in">
+      <a href="/urunler" class="<%= path === '/urunler' && !(locals.activeCategory) ? 'is-active' : '' %>">Tüm Ürünler</a>
+      <% (locals.navCategories || []).forEach(c => { %>
+        <a href="/urunler?kategori=<%= c.slug %>" class="<%= locals.activeCategory && activeCategory.slug === c.slug ? 'is-active' : '' %>"><%= c.name %></a>
+      <% }) %>
+      <a href="/iletisim" class="catnav__cta <%= path === '/iletisim' ? 'is-active' : '' %>">Parça Talebi</a>
+    </div>
+  </nav>
+</header>
+
+<main id="icerik">
+<% if (flash) { %>
+  <div class="wrap"><div class="alert alert--<%= flash.type %>" role="status"><%= flash.text %></div></div>
+<% } %>

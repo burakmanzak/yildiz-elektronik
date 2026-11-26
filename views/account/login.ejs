@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="wrap">
+  <div class="auth">
+    <section class="auth__box" aria-labelledby="auth-h">
+      <h1 id="auth-h">Giriş yap</h1>
+      <p class="muted">Sipariş hattına erişmek ve taleplerinizi takip etmek için giriş yapın.</p>
+      <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/giris" class="form" novalidate data-validate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field <%= errors.email ? 'has-error' : '' %>">
+          <label for="email">E-posta</label>
+          <input id="email" name="email" type="email" value="<%= values.email || '' %>" required autocomplete="email" autofocus>
+          <p class="field__err" data-err="email"><%= errors.email || '' %></p>
+        </div>
+        <div class="field <%= errors.password ? 'has-error' : '' %>">
+          <label for="password">Şifre</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password">
+          <p class="field__err" data-err="password"><%= errors.password || '' %></p>
+        </div>
+        <button class="btn btn--primary btn--block btn--lg" type="submit">Giriş yap</button>
+      </form>
+      <p class="auth__alt">Hesabınız yok mu? <a href="/uye-ol">Üye olun</a></p>
+      <p class="auth__note muted">Şifrenizi unuttuysanız <a href="/iletisim">iletişim formundan</a> bize yazın, sizi arayalım.</p>
+    </section>
+    <aside class="auth__side">
+      <h2>Üyelikle neler yapabilirsiniz?</h2>
+      <ul class="ticks">
+        <li><%- include('../partials/icon', { name: 'check' }) %> Parça taleplerinizin durumunu takip edin</li>
+        <li><%- include('../partials/icon', { name: 'check' }) %> Formlarda bilgileriniz otomatik dolsun</li>
+        <li><%- include('../partials/icon', { name: 'check' }) %> Sipariş hattımızı ve WhatsApp numaramızı görün</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+<%- include('../partials/footer') %>

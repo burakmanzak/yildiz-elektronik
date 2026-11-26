@@ -1,0 +1,47 @@
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div>
+      <a href="/" class="brand brand--light">
+        <img src="/img/logo-mark-white.png" alt="" width="36" height="36">
+        <span class="brand__text"><strong>YILDIZ</strong><span>Elektronik</span></span>
+      </a>
+      <p class="footer__note">TV yedek parça satışı. Siparişler üyelerimize açık telefon ve WhatsApp hattından alınır; stok ve model uyumluluğu sipariş öncesi teyit edilir.</p>
+    </div>
+    <div>
+      <h3>Kategoriler</h3>
+      <ul>
+        <% (locals.navCategories || []).forEach(c => { %><li><a href="/urunler?kategori=<%= c.slug %>"><%= c.name %></a></li><% }) %>
+      </ul>
+    </div>
+    <div>
+      <h3>Sipariş & İletişim</h3>
+      <ul class="footer__contact">
+        <% if (canContact) { %>
+          <li><a href="tel:<%= config.phoneTel %>"><%- include('icon', { name: 'phone' }) %> <%= config.phoneDisplay %></a></li>
+          <li><a href="<%= waLink('Merhaba, bilgi almak istiyorum.') %>" target="_blank" rel="noopener"><%- include('icon', { name: 'whatsapp' }) %> WhatsApp ile yazın</a></li>
+        <% } else { %>
+          <li><a href="<%= loginLink() %>"><%- include('icon', { name: 'lock' }) %> Telefon ve WhatsApp için giriş yapın</a></li>
+          <li><a href="/uye-ol"><%- include('icon', { name: 'user' }) %> Üye olun</a></li>
+        <% } %>
+        <li><span><%- include('icon', { name: 'pin' }) %> <%= config.location %></span></li>
+        <li><a href="/iletisim"><%- include('icon', { name: 'inbox' }) %> Parça talep formu</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap footer__bottom">
+    <span>© <%= new Date().getFullYear() %> <%= config.company %></span>
+    <span class="footer__links"><a href="/kvkk">KVKK Aydınlatma Metni</a><a href="/admin">Yönetim</a></span>
+  </div>
+</footer>
+
+<% if (canContact) { %>
+<a class="wa-float" href="<%= waLink('Merhaba, ürün siparişi / stok bilgisi almak istiyorum.') %>" target="_blank" rel="noopener" aria-label="WhatsApp ile sipariş ver">
+  <%- include('icon', { name: 'whatsapp' }) %>
+</a>
+<% } %>
+
+<script src="/js/main.js" defer></script>
+</body>
+</html>

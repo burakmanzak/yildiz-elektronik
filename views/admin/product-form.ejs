@@ -1,0 +1,87 @@
+<%- include('_top') %>
+<div class="admin__head"><h1><%= title %></h1><a class="link" href="/admin/urunler">← Ürünlere dön</a></div>
+
+<% if (Object.keys(errors).length) { %><div class="alert alert--error" role="alert">Formda düzeltilmesi gereken alanlar var.</div><% } %>
+
+<form class="form panel form--product" method="post" action="<%= action %>" enctype="multipart/form-data" novalidate data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="form__row">
+    <div class="field <%= errors.code ? 'has-error' : '' %>">
+      <label for="code">Ürün kodu</label>
+      <input id="code" name="code" value="<%= product.code %>" required pattern="[A-Za-z0-9\-]{4,20}" placeholder="YL-MB-000050">
+      <p class="field__err" data-err="code"><%= errors.code || '' %></p>
+    </div>
+    <div class="field <%= errors.category_id ? 'has-error' : '' %>">
+      <label for="category_id">Kategori</label>
+      <select id="category_id" name="category_id" required>
+        <option value="">Seçin</option>
+        <% categories.forEach(c => { %><option value="<%= c.id %>" <%= Number(product.category_id) === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+      </select>
+      <p class="field__err" data-err="category_id"><%= errors.category_id || '' %></p>
+    </div>
+  </div>
+
+  <div class="field <%= errors.title ? 'has-error' : '' %>">
+    <label for="title">Ürün başlığı</label>
+    <input id="title" name="title" value="<%= product.title %>" required minlength="5" maxlength="200" placeholder="SAMSUNG | UE48H5570AS – BN41-02156A Anakart / Main Board">
+    <p class="field__err" data-err="title"><%= errors.title || '' %></p>
+  </div>
+
+  <div class="form__row form__row--3">
+    <div class="field <%= errors.brand ? 'has-error' : '' %>">
+      <label for="brand">Marka</label>
+      <input id="brand" name="brand" value="<%= product.brand %>" required minlength="2" maxlength="30" placeholder="SAMSUNG">
+      <p class="field__err" data-err="brand"><%= errors.brand || '' %></p>
+    </div>
+    <div class="field <%= errors.tv_model ? 'has-error' : '' %>">
+      <label for="tv_model">TV modeli</label>
+      <input id="tv_model" name="tv_model" value="<%= product.tv_model || '' %>" maxlength="60" placeholder="UE48H5570AS">
+      <p class="field__err" data-err="tv_model"><%= errors.tv_model || '' %></p>
+    </div>
+    <div class="field <%= errors.price ? 'has-error' : '' %>">
+      <label for="price">Fiyat (TL)</label>
+      <input id="price" name="price" value="<%= product.price_input %>" required inputmode="decimal" pattern="[0-9.]*[,.]?[0-9]{0,2}" placeholder="1499,99">
+      <p class="field__err" data-err="price"><%= errors.price || '' %></p>
+    </div>
+  </div>
+
+  <div class="photo <%= errors.image ? 'has-error' : '' %>">
+    <img id="imgprev" class="photo__preview" src="<%= product.image_url || '/img/placeholder.svg' %>" alt="Ürün fotoğrafı önizleme" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/img/placeholder.svg'">
+    <div class="photo__body">
+      <div class="field">
+        <label for="image">Ürün fotoğrafı</label>
+        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" data-file-preview="#imgprev" data-max-mb="5">
+        <p class="field__hint">JPG, PNG veya WEBP · en fazla 5 MB. <% if (product.image_url) { %>Yeni fotoğraf seçmezseniz mevcut fotoğraf kalır.<% } %></p>
+        <p class="field__err" data-err="image"><%= errors.image || '' %></p>
+      </div>
+      <details class="photo__url" <%= errors.image_url ? 'open' : '' %>>
+        <summary>veya görsel adresi gir</summary>
+        <div class="field <%= errors.image_url ? 'has-error' : '' %>">
+          <input id="image_url" name="image_url" value="<%= product.image_url || '' %>" placeholder="/img/urunler/YL-MB-000009.webp ya da https://..." data-preview="#imgprev" aria-label="Görsel adresi">
+          <p class="field__err" data-err="image_url"><%= errors.image_url || '' %></p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="field <%= errors.stock ? 'has-error' : '' %>">
+    <label for="stock">Stok durumu</label>
+    <select id="stock" name="stock">
+      <% Object.entries(STOCK_LABELS).forEach(([k, v]) => { %><option value="<%= k %>" <%= product.stock === k ? 'selected' : '' %>><%= v.text %></option><% }) %>
+    </select>
+  </div>
+
+  <div class="field <%= errors.description ? 'has-error' : '' %>">
+    <label for="description">Açıklama <span class="muted">(isteğe bağlı)</span></label>
+    <textarea id="description" name="description" rows="4" maxlength="2000"><%= product.description || '' %></textarea>
+    <p class="field__err" data-err="description"><%= errors.description || '' %></p>
+  </div>
+
+  <div class="field field--check"><label><input type="checkbox" name="featured" <%= product.featured ? 'checked' : '' %>> Ana sayfada öne çıkar</label></div>
+
+  <div class="form__actions">
+    <button class="btn btn--primary btn--lg" type="submit">Kaydet</button>
+    <a class="btn btn--ghost btn--lg" href="/admin/urunler">Vazgeç</a>
+  </div>
+</form>
+<%- include('_bottom') %>

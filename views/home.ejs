@@ -1,0 +1,99 @@
+<%- include('partials/header') %>
+<% const catIcons = { 'anakart': 'chip', 'besleme-karti': 'bolt', 't-con-karti': 'board', 'panel-surucu': 'layers', 'tv-hoparlor': 'speaker', 'buton-ir': 'remote', 'wifi-modul': 'wifi', 'tv-stand': 'tv' }; %>
+
+<section class="hero">
+  <div class="wrap hero__grid">
+    <div class="hero__main">
+      <p class="eyebrow"><%= productCount %> ürün · <%= categories.length %> kategori</p>
+      <h1>TV Yedek Parça</h1>
+      <p class="hero__lead">Anakart, besleme kartı, T-Con, hoparlör ve daha fazlası. TV modelinizi veya kartın üzerindeki kodu yazın.</p>
+      <form class="search search--xl" action="/urunler" method="get" role="search">
+        <label class="sr-only" for="hero-q">TV modeli veya parça kodu</label>
+        <input id="hero-q" type="search" name="q" placeholder="ör. Samsung UE48H5570AS veya EAX67872805" autocomplete="off">
+        <button class="btn btn--primary" type="submit"><%- include('partials/icon', { name: 'search' }) %> Ara</button>
+      </form>
+      <div class="brandchips" aria-label="Markaya göre">
+        <% brands.slice(0, 8).forEach(b => { %>
+          <a class="chip chip--lg" href="/urunler?marka=<%= encodeURIComponent(b.brand) %>"><%= b.brand %> <small><%= b.n %></small></a>
+        <% }) %>
+      </div>
+    </div>
+
+    <aside class="howto" aria-labelledby="howto-h">
+      <h2 id="howto-h">Nasıl sipariş verilir?</h2>
+      <ol class="steps">
+        <li><span>1</span><div><strong>Parçayı bulun</strong><p>Model veya kart koduyla arayın, ürün kodunu not edin.</p></div></li>
+        <li><span>2</span><div><strong>Giriş yapıp WhatsApp'tan yazın ya da arayın</strong><p>Üye girişinden sonra ürün sayfasındaki butonla mesaj hazır gelir.</p></div></li>
+        <li><span>3</span><div><strong>Teyit ve gönderim</strong><p>Stok ve uyumluluk kontrol edilir, siparişiniz hazırlanır.</p></div></li>
+      </ol>
+      <div class="howto__actions">
+        <% if (canContact) { %>
+        <a class="btn btn--primary btn--block" href="<%= waLink('Merhaba, sipariş vermek istiyorum.') %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %> WhatsApp ile sipariş</a>
+        <a class="btn btn--ghost btn--block" href="tel:<%= config.phoneTel %>"><%- include('partials/icon', { name: 'phone' }) %> <%= config.phoneDisplay %></a>
+        <% } else { %>
+        <a class="btn btn--primary btn--block" href="<%= loginLink() %>"><%- include('partials/icon', { name: 'user' }) %> Giriş yap</a>
+        <a class="btn btn--ghost btn--block" href="/uye-ol">Üye ol</a>
+        <% } %>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>Kategoriler</h2>
+      <a class="link" href="/urunler">Tüm ürünler <%- include('partials/icon', { name: 'arrow' }) %></a>
+    </div>
+    <div class="cats">
+      <% categories.forEach(c => { %>
+        <a class="cat" href="/urunler?kategori=<%= c.slug %>">
+          <span class="cat__icon"><%- include('partials/icon', { name: catIcons[c.slug] || 'box' }) %></span>
+          <span class="cat__text"><strong><%= c.name %></strong><small><%= c.description %></small></span>
+          <span class="cat__count"><%= c.product_count %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tint">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>Öne çıkan ürünler</h2>
+      <a class="link" href="/urunler">Tümünü gör <%- include('partials/icon', { name: 'arrow' }) %></a>
+    </div>
+    <div class="grid">
+      <% featured.forEach(p => { %><%- include('partials/product-card', { p }) %><% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="perks">
+      <div class="perk"><%- include('partials/icon', { name: 'shield' }) %><div><strong>Uyumluluk teyidi</strong><p>Sipariş öncesi TV modeli ve kart kodu birlikte kontrol edilir.</p></div></div>
+      <div class="perk"><%- include('partials/icon', { name: 'truck' }) %><div><strong>Türkiye geneli gönderim</strong><p>Kargo ve teslim detayı sipariş sırasında iletilir.</p></div></div>
+      <div class="perk"><%- include('partials/icon', { name: 'inbox' }) %><div><strong>Listede yok mu?</strong><p>Parça talebi bırakın, stoğa girince sizi arayalım.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--cta">
+  <div class="wrap cta">
+    <div>
+      <h2>Aradığınız parçayı bulamadınız mı?</h2>
+      <p>TV modelinizi ve ihtiyacınız olan parçayı yazın, size dönüş yapalım.</p>
+    </div>
+    <div class="cta__actions">
+      <a class="btn btn--light" href="/iletisim"><%- include('partials/icon', { name: 'inbox' }) %> Parça talebi bırak</a>
+      <% if (canContact) { %>
+      <a class="btn btn--outline-light" href="<%= waLink('Merhaba, sitede bulamadığım bir parça arıyorum. TV modelim: ') %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %> WhatsApp'tan sor</a>
+      <% } else { %>
+      <a class="btn btn--outline-light" href="/uye-ol"><%- include('partials/icon', { name: 'user' }) %> Üye ol</a>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

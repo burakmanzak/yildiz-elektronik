@@ -96,89 +96,124 @@ async function init() {
   }
 }
 
+// ---------- Katalog önbelleği ----------
+// Kategoriler ve ürünler az değişir; her sayfada veritabanına gitmek yerine bellekte tutulur.
+// Ayrıca küçük sunucularda (ör. RDS db.t3.micro, 1 GB RAM) SQL Server'ın sıralama/gruplama için
+// bellek beklemesini (RESOURCE_SEMAPHORE) önlemek amacıyla katalog sorguları ORDER BY / JOIN /
+// GROUP BY içermez; sıralama, filtreleme ve sayfalama Node tarafında yapılır.
+const CATALOG_TTL = 60 * 1000;
+let catalog = null;      // { categories, products, loadedAt }
+let catalogLoading = null;
+
+const fixProduct = p => (p ? { ...p, price: Number(p.price), featured: !!p.featured } : p);
+const trCompare = (a, b) => String(a).localeCompare(String(b), 'tr');
+// Büyük/küçük harf ve aksan duyarsız arama (veritabanındaki CI_AI karşılaştırmasıyla aynı mantık)
+const fold = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+async function loadCatalog() {
+  const [cats, prods] = await Promise.all([
+    rows('SELECT id, slug, name, description, sort FROM dbo.categories'),
+    rows(`SELECT id, code, title, brand, tv_model, category_id, price, image_url, description, stock, featured, created_at, updated_at
+      FROM dbo.products`),
+  ]);
+  const byId = new Map(cats.map(c => [c.id, { ...c, product_count: 0 }]));
+  const products = prods.map(p => {
+    const c = byId.get(p.category_id);
+    if (c) c.product_count++;
+    const item = fixProduct({ ...p, category: c ? c.slug : null, category_name: c ? c.name : null });
+    item._search = fold([p.title, p.code, p.tv_model, p.brand].join(' '));
+    return item;
+  });
+  const categories = [...byId.values()].sort((a, b) => a.sort - b.sort || trCompare(a.name, b.name));
+  return { categories, products, loadedAt: Date.now() };
+}
+
+async function getCatalog() {
+  if (catalog && Date.now() - catalog.loadedAt < CATALOG_TTL) return catalog;
+  if (!catalogLoading) {
+    catalogLoading = loadCatalog()
+      .then(c => { catalog = c; return c; })
+      .finally(() => { catalogLoading = null; });
+  }
+  // Önbellek eskiyse ve yenileme başarısız olursa eldeki veriyle devam et
+  try { return await catalogLoading; } catch (e) { if (catalog) return catalog; throw e; }
+}
+function invalidateCatalog() { catalog = null; }
+const strip = ({ _search, ...p }) => p; // eslint-disable-line no-unused-vars
+const afterWrite = async promise => { const r = await promise; invalidateCatalog(); return r; };
+
 // ---------- Kategoriler ----------
 const Categories = {
-  all() {
-    return rows(`SELECT c.id, c.slug, c.name, c.description, c.sort,
-        (SELECT COUNT(*) FROM dbo.products p WHERE p.category_id = c.id) AS product_count
-      FROM dbo.categories c ORDER BY c.sort, c.name`);
+  async all() { return (await getCatalog()).categories.map(c => ({ ...c })); },
+  async bySlug(slug) { const c = (await getCatalog()).categories.find(x => x.slug === slug); return c ? { ...c } : null; },
+  async byId(id) {
+    const n = Number(id);
+    const c = (await getCatalog()).categories.find(x => x.id === n);
+    return c ? { ...c } : null;
   },
-  bySlug(slug) { return one('SELECT * FROM dbo.categories WHERE slug = @slug', { slug: T.str(slug, 60) }); },
-  byId(id) { return one('SELECT * FROM dbo.categories WHERE id = @id', { id: T.int(id) }); },
   create(c) {
-    return query('INSERT INTO dbo.categories (slug, name, description, sort) VALUES (@slug, @name, @description, @sort)',
-      { slug: T.str(c.slug, 60), name: T.str(c.name, 50), description: T.str(c.description, 120), sort: T.int(c.sort) });
+    return afterWrite(query('INSERT INTO dbo.categories (slug, name, description, sort) VALUES (@slug, @name, @description, @sort)',
+      { slug: T.str(c.slug, 60), name: T.str(c.name, 50), description: T.str(c.description, 120), sort: T.int(c.sort) }));
   },
   update(id, c) {
-    return query('UPDATE dbo.categories SET slug = @slug, name = @name, description = @description, sort = @sort WHERE id = @id',
-      { id: T.int(id), slug: T.str(c.slug, 60), name: T.str(c.name, 50), description: T.str(c.description, 120), sort: T.int(c.sort) });
+    return afterWrite(query('UPDATE dbo.categories SET slug = @slug, name = @name, description = @description, sort = @sort WHERE id = @id',
+      { id: T.int(id), slug: T.str(c.slug, 60), name: T.str(c.name, 50), description: T.str(c.description, 120), sort: T.int(c.sort) }));
   },
-  remove(id) { return query('DELETE FROM dbo.categories WHERE id = @id', { id: T.int(id) }); },
+  remove(id) { return afterWrite(query('DELETE FROM dbo.categories WHERE id = @id', { id: T.int(id) })); },
 };
 
 // ---------- Ürünler ----------
+const time = d => (d ? new Date(d).getTime() : 0);
+const byNewest = (a, b) => b.id - a.id;
 const SORTS = {
-  onerilen: 'p.featured DESC, p.id DESC',
-  'fiyat-artan': 'p.price ASC, p.id DESC',
-  'fiyat-azalan': 'p.price DESC, p.id DESC',
-  yeni: 'p.created_at DESC, p.id DESC',
+  onerilen: (a, b) => (b.featured - a.featured) || byNewest(a, b),
+  'fiyat-artan': (a, b) => (a.price - b.price) || byNewest(a, b),
+  'fiyat-azalan': (a, b) => (b.price - a.price) || byNewest(a, b),
+  yeni: (a, b) => (time(b.created_at) - time(a.created_at)) || byNewest(a, b),
 };
-
-const PRODUCT_COLS = `p.id, p.code, p.title, p.brand, p.tv_model, p.category_id, p.price, p.image_url,
-  p.description, p.stock, p.featured, p.created_at, p.updated_at, c.slug AS category, c.name AS category_name`;
-
-// SQL Server DECIMAL değerini sayı olarak döndürür; BIT → boolean
-const fixProduct = p => (p ? { ...p, price: Number(p.price), featured: !!p.featured } : p);
 
 const Products = {
   async search({ q = '', category = '', brand = '', sort = 'onerilen', page = 1, perPage = 24 } = {}) {
-    const where = [];
-    const params = {};
+    const { products } = await getCatalog();
     // Her kelime başlıkta, kodda, modelde veya markada geçmeli (ör. "samsung bn41")
-    q.split(/\s+/).filter(Boolean).slice(0, 6).forEach((word, i) => {
-      where.push(`(p.title LIKE @w${i} OR p.code LIKE @w${i} OR p.tv_model LIKE @w${i} OR p.brand LIKE @w${i})`);
-      params[`w${i}`] = T.str(`%${likeEscape(word)}%`, 210);
-    });
-    if (category) { where.push('c.slug = @category'); params.category = T.str(category, 60); }
-    if (brand) { where.push('p.brand = @brand'); params.brand = T.str(brand, 30); }
-    const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
-    const orderSql = SORTS[sort] || SORTS.onerilen; // yalnızca sabit listeden seçilir
-
-    const { total } = await one(`SELECT COUNT(*) AS total FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id ${whereSql}`, params);
+    const words = String(q).split(/\s+/).filter(Boolean).slice(0, 6).map(fold);
+    const list = products.filter(p =>
+      words.every(w => p._search.includes(w)) &&
+      (!category || p.category === category) &&
+      (!brand || fold(p.brand) === fold(brand)));
+    list.sort(SORTS[sort] || SORTS.onerilen); // yalnızca sabit listeden seçilir
+    const total = list.length;
     const pages = Math.max(1, Math.ceil(total / perPage));
     const current = Math.min(Math.max(1, page), pages);
-    const items = await rows(`SELECT ${PRODUCT_COLS} FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id ${whereSql}
-      ORDER BY ${orderSql} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
-    { ...params, offset: T.int((current - 1) * perPage), limit: T.int(perPage) });
-    return { items: items.map(fixProduct), total, pages, page: current };
+    const items = list.slice((current - 1) * perPage, current * perPage).map(strip);
+    return { items, total, pages, page: current };
   },
   async featured(limit = 8) {
-    const r = await rows(`SELECT TOP (@limit) ${PRODUCT_COLS} FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id WHERE p.featured = 1 ORDER BY p.id DESC`, { limit: T.int(limit) });
-    return r.map(fixProduct);
+    return (await getCatalog()).products.filter(p => p.featured).sort(byNewest).slice(0, limit).map(strip);
   },
   async related(product, limit = 4) {
-    const r = await rows(`SELECT TOP (@limit) ${PRODUCT_COLS} FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id
-      WHERE p.id <> @id AND (p.tv_model = @tv_model OR p.category_id = @category_id)
-      ORDER BY CASE WHEN p.tv_model = @tv_model THEN 0 ELSE 1 END, p.featured DESC, p.id DESC`,
-    { limit: T.int(limit), id: T.int(product.id), tv_model: T.str(product.tv_model, 60), category_id: T.int(product.category_id) });
-    return r.map(fixProduct);
+    const { products } = await getCatalog();
+    const sameModel = p => (product.tv_model && p.tv_model === product.tv_model ? 0 : 1);
+    return products
+      .filter(p => p.id !== product.id && ((product.tv_model && p.tv_model === product.tv_model) || p.category_id === product.category_id))
+      .sort((a, b) => (sameModel(a) - sameModel(b)) || (b.featured - a.featured) || byNewest(a, b))
+      .slice(0, limit).map(strip);
   },
   async byCode(code) {
-    return fixProduct(await one(`SELECT ${PRODUCT_COLS} FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id WHERE p.code = @code`, { code: T.str(code, 20) }));
+    const p = (await getCatalog()).products.find(x => x.code === String(code));
+    return p ? strip(p) : null;
   },
   async byId(id) {
-    return fixProduct(await one(`SELECT ${PRODUCT_COLS} FROM dbo.products p
-      JOIN dbo.categories c ON c.id = p.category_id WHERE p.id = @id`, { id: T.int(id) }));
+    const n = Number(id);
+    const p = (await getCatalog()).products.find(x => x.id === n);
+    return p ? strip(p) : null;
   },
-  brands() {
-    return rows('SELECT brand, COUNT(*) AS n FROM dbo.products GROUP BY brand ORDER BY n DESC, brand');
+  async brands() {
+    const counts = new Map();
+    for (const p of (await getCatalog()).products) counts.set(p.brand, (counts.get(p.brand) || 0) + 1);
+    return [...counts].map(([brand, n]) => ({ brand, n })).sort((a, b) => (b.n - a.n) || trCompare(a.brand, b.brand));
   },
-  async count() { return (await one('SELECT COUNT(*) AS n FROM dbo.products')).n; },
+  async count() { return (await getCatalog()).products.length; },
   _params(p) {
     return {
       code: T.str(p.code, 20), title: T.str(p.title, 200), brand: T.str(p.brand, 30), tv_model: T.str(p.tv_model, 60),
@@ -187,18 +222,21 @@ const Products = {
     };
   },
   create(p) {
-    return query(`INSERT INTO dbo.products (code, title, brand, tv_model, category_id, price, image_url, description, stock, featured)
-      VALUES (@code, @title, @brand, @tv_model, @category_id, @price, @image_url, @description, @stock, @featured)`, this._params(p));
+    return afterWrite(query(`INSERT INTO dbo.products (code, title, brand, tv_model, category_id, price, image_url, description, stock, featured)
+      VALUES (@code, @title, @brand, @tv_model, @category_id, @price, @image_url, @description, @stock, @featured)`, this._params(p)));
   },
   update(id, p) {
-    return query(`UPDATE dbo.products SET code = @code, title = @title, brand = @brand, tv_model = @tv_model,
+    return afterWrite(query(`UPDATE dbo.products SET code = @code, title = @title, brand = @brand, tv_model = @tv_model,
       category_id = @category_id, price = @price, image_url = @image_url, description = @description,
-      stock = @stock, featured = @featured, updated_at = SYSUTCDATETIME() WHERE id = @id`, { ...this._params(p), id: T.int(id) });
+      stock = @stock, featured = @featured, updated_at = SYSUTCDATETIME() WHERE id = @id`, { ...this._params(p), id: T.int(id) }));
   },
-  remove(id) { return query('DELETE FROM dbo.products WHERE id = @id', { id: T.int(id) }); },
+  remove(id) { return afterWrite(query('DELETE FROM dbo.products WHERE id = @id', { id: T.int(id) })); },
 };
 
 // ---------- Kullanıcılar ----------
+// Satırları bir sütuna göre say (GROUP BY yerine; bkz. katalog önbelleği açıklaması)
+const tally = (list, key) => list.reduce((acc, x) => { acc[x[key]] = (acc[x[key]] || 0) + 1; return acc; }, {});
+
 const USER_COLS = 'id, full_name, email, phone, role, is_active, created_at, last_login_at';
 const fixUser = u => (u ? { ...u, is_active: !!u.is_active } : u);
 
@@ -233,16 +271,18 @@ const Users = {
     const params = {};
     if (q) { where.push('(full_name LIKE @q OR email LIKE @q OR phone LIKE @q)'); params.q = T.str(`%${likeEscape(q)}%`, 130); }
     if (role) { where.push('role = @role'); params.role = T.str(role, 10); }
-    const r = await rows(`SELECT ${USER_COLS},
-        (SELECT COUNT(*) FROM dbo.part_requests r WHERE r.user_id = u.id) AS request_count
-      FROM dbo.users u ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id DESC`, params);
-    return r.map(fixUser);
+    // ORDER BY id DESC birincil anahtar sırasıdır (ek sıralama belleği gerekmez); talep sayıları Node'da hesaplanır
+    const [r, reqs] = await Promise.all([
+      rows(`SELECT ${USER_COLS} FROM dbo.users u ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY u.id DESC`, params),
+      rows('SELECT user_id FROM dbo.part_requests WHERE user_id IS NOT NULL'),
+    ]);
+    const counts = tally(reqs, 'user_id');
+    return r.map(u => fixUser({ ...u, request_count: counts[u.id] || 0 }));
   },
   setRole(id, role) { return query('UPDATE dbo.users SET role = @role WHERE id = @id', { id: T.int(id), role: T.str(role, 10) }); },
   setActive(id, active) { return query('UPDATE dbo.users SET is_active = @a WHERE id = @id', { id: T.int(id), a: T.bit(active) }); },
   async countByRole() {
-    const r = await rows('SELECT role, COUNT(*) AS n FROM dbo.users GROUP BY role');
-    return Object.fromEntries(r.map(x => [x.role, x.n]));
+    return tally(await rows('SELECT role FROM dbo.users'), 'role');
   },
   async anyAdmin() { return !!(await one("SELECT TOP (1) 1 AS x FROM dbo.users WHERE role = N'yonetici' AND is_active = 1")); },
 };
@@ -258,8 +298,7 @@ const Requests = {
   },
   latest(limit = 5) { return rows('SELECT TOP (@limit) * FROM dbo.part_requests ORDER BY id DESC', { limit: T.int(limit) }); },
   async countByStatus() {
-    const r = await rows('SELECT status, COUNT(*) AS n FROM dbo.part_requests GROUP BY status');
-    return Object.fromEntries(r.map(x => [x.status, x.n]));
+    return tally(await rows('SELECT status FROM dbo.part_requests'), 'status');
   },
   create(r) {
     return query(`INSERT INTO dbo.part_requests (user_id, name, phone, tv_model, part, message, product_code)
@@ -274,4 +313,4 @@ const Requests = {
   remove(id) { return query('DELETE FROM dbo.part_requests WHERE id = @id', { id: T.int(id) }); },
 };
 
-module.exports = { sql, getPool, query, init, Categories, Products, Users, Requests, SORTS };
+module.exports = { sql, getPool, query, init, Categories, Products, Users, Requests, SORTS, invalidateCatalog };

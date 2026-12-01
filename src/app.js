@@ -53,6 +53,9 @@ app.use(session({
 // Şablonlara ortak değişkenler
 app.use(async (req, res, next) => {
   Object.assign(res.locals, helpers, { config, path: req.path, query: req.query, ROLE_LABELS });
+  // Varsayılan: iletişim bilgisi gizli. Aşağıdaki adımlardan biri hata verse bile
+  // hata sayfası numarayı göstermez ve şablonlar çökmez.
+  hideContact(req, res);
   // Paylaşım önizlemesi için tam adres. Canlıda SITE_URL tanımlayın (ör. https://yildizelektronik.com)
   res.locals.baseUrl = (config.siteUrl || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
   res.locals.flash = req.session.flash || null;
@@ -66,13 +69,17 @@ app.use(loadUser);
 
 // Telefon ve WhatsApp yalnızca giriş yapmış kullanıcılara gösterilir.
 // Giriş yapmayanlar için numara şablonlara hiç gönderilmez (sayfa kaynağında da görünmez).
-app.use((req, res, next) => {
-  const canContact = !!req.user;
-  res.locals.canContact = canContact;
+function hideContact(req, res) {
+  res.locals.canContact = false;
   res.locals.loginLink = (returnTo = req.originalUrl) => `/giris?r=${encodeURIComponent(returnTo)}`;
-  if (!canContact) {
-    res.locals.config = { ...config, phoneDisplay: null, phoneTel: null, whatsapp: null };
-    res.locals.waLink = () => res.locals.loginLink();
+  res.locals.config = { ...config, phoneDisplay: null, phoneTel: null, whatsapp: null };
+  res.locals.waLink = () => res.locals.loginLink();
+}
+app.use((req, res, next) => {
+  if (req.user) {
+    res.locals.canContact = true;
+    res.locals.config = config;
+    res.locals.waLink = helpers.waLink;
   }
   next();
 });
@@ -105,7 +112,17 @@ app.use((req, res) => {
 // Express 5: async route'lardaki hatalar da buraya düşer
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   console.error(err);
-  res.status(500).render('error', { title: 'Bir hata oluştu', message: 'Lütfen biraz sonra tekrar deneyin.' });
+  // Hata, ortak değişkenler hazırlanmadan (ör. veritabanı bağlantısında) oluşmuş olabilir
+  if (!('canContact' in res.locals)) {
+    Object.assign(res.locals, helpers, { config, path: req.path, query: req.query, ROLE_LABELS, baseUrl: '', flash: null });
+    hideContact(req, res);
+  }
+  if (!res.locals.navCategories) res.locals.navCategories = [];
+  if (res.headersSent) return;
+  res.status(500).render('error', { title: 'Bir hata oluştu', message: 'Lütfen biraz sonra tekrar deneyin.' }, (renderErr, html) => {
+    if (renderErr) { console.error(renderErr); return res.type('text').send('Bir hata oluştu. Lütfen biraz sonra tekrar deneyin.'); }
+    res.send(html);
+  });
 });
 
 module.exports = app;

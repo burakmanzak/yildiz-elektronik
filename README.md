@@ -3,6 +3,12 @@
 BİLP2135 Web ve İnternet Programcılığı II — Gerçek Müşteri Web Projesi
 Müşteri: **Yıldız Elektronik** · Brief: [`docs/BRIEF.md`](docs/BRIEF.md)
 
+| | |
+|---|---|
+| **Canlı site** | https://yildizelektronik.tr |
+| **GitHub** | https://github.com/burakmanzak/yildiz-elektronik |
+| **Hazırlayan** | Burak Manzak — 25BILP0077 |
+
 Satışa yönelik ürün kataloğu. Sepet yok; siparişler **telefon ve WhatsApp** (+90 534 041 57 09) üzerinden alınır.
 Üyelik isteğe bağlıdır: üye müşteriler parça taleplerinin durumunu hesaplarından takip eder.
 
@@ -73,56 +79,93 @@ sessions       (sid PK, data, expires)
 
 ## 1) Yerelde çalıştırma (Windows + SQL Server Express)
 
-1. **SQL Server 2022 Express** ve **SSMS** kurulu olsun (RDS'teki Express sürümüyle aynı).
-2. **SQL Server Configuration Manager** → SQL Server Network Configuration → *Protocols for SQLEXPRESS* → **TCP/IP: Enabled** → TCP/IP özellikleri → *IP Addresses* → en altta **IPAll → TCP Port: 1433** (TCP Dynamic Ports boş) → SQL Server servisini yeniden başlatın.
+1. **SQL Server** (Express ya da Developer sürümü) ve **SSMS** kurulu olsun.
+2. **SQL Server Configuration Manager** → SQL Server Network Configuration (64 bit) → *Protocols for &lt;sunucu adı&gt;* → **TCP/IP: Enabled** → TCP/IP özellikleri → *IP Addresses* → en altta **IPAll → TCP Port: 1433** (TCP Dynamic Ports boş) → SQL Server servisini yeniden başlatın.
+   Varsayılan kurulumda (Developer) sunucu adı `localhost`, Express kurulumunda `localhost\SQLEXPRESS` olur; Express için `.env`'e `DB_INSTANCE=SQLEXPRESS` ekleyin.
 3. SSMS'te sunucuya sağ tık → Properties → Security → **SQL Server and Windows Authentication mode** → servisi yeniden başlatın.
-4. SSMS'te sırasıyla çalıştırın: `db/create-database.sql`, `db/local-login.sql` (ya da 5. adımdan sonra `npm run veritabani-olustur`).
+4. SSMS'te sırasıyla çalıştırın: `db/create-database.sql`, ardından şifresini değiştirdiğiniz `db/local-login.sql`.
 5. Proje klasöründe:
    ```bash
-   copy .env.example .env     # yerel bölümdeki DB_ ayarlarını açın, RDS satırlarını silin
+   copy .env.example .env     # yerel bölümdeki DB_ ayarlarını açın, RDS ve DB_ADMIN_ satırlarını silin,
+                              # SITE_URL=http://localhost:3000 ve NODE_ENV=development yapın
    npm install
    npm start                  # http://localhost:3000
    ```
 6. `.env`'deki `ADMIN_EMAIL` / `ADMIN_PASSWORD` ile `/giris` sayfasından yönetici olarak girin.
    Sonradan yönetici eklemek için: `npm run yonetici-olustur -- eposta@ornek.com Sifre1234 "Ad Soyad"`
 
-## 2) Canlıya alma: Amazon RDS + EC2
+## 2) Canlıya alma: Amazon RDS + EC2 (bu projede kullanılan kurulum)
+
+Canlı ortam: AWS **eu-north-1 (Stockholm)** · RDS for SQL Server Express (`db.t3.micro`) · EC2 Ubuntu 24.04 (`t3.micro`) · Nginx · Let's Encrypt (HTTPS) · alan adı `yildizelektronik.tr`.
 
 ### RDS (veritabanı)
-1. AWS Console → **RDS → Create database** → *Standard create*.
-2. Engine: **Microsoft SQL Server**, Edition: **Express**, sürüm: en güncel 2022.
-3. Templates: **Free tier**. Instance: **db.t3.micro**, depolama 20 GB.
-4. Master username: `admin`, şifre belirleyin (not alın).
-5. Connectivity: **Public access: No**. VPC security group: yeni oluşturun (`yildiz-db-sg`).
-6. Oluşturun (~10–15 dk). Ardından *Endpoint*'i kopyalayın (`yildiz-db.xxxx.rds.amazonaws.com`).
+1. **RDS → Create database** → *Standard create* → Engine: **Microsoft SQL Server**, Edition: **Express**.
+2. Instance: **db.t3.micro**, depolama 20 GB. Master username: `admin` (şifreyi not alın).
+3. Connectivity: **Public access: No** (veritabanına internetten erişilemez).
+4. Oluştuktan sonra *Actions → Set up EC2 connection* ile EC2 sunucusunu bağlayın; AWS gerekli güvenlik gruplarını (yalnızca EC2 → RDS, port 1433) kendisi oluşturur.
 
-### EC2 (uygulama)
-1. **EC2 → Launch instance** → Ubuntu 24.04, **t3.micro** (free tier), yeni key pair.
-2. Security group (`yildiz-web-sg`): SSH (22) yalnızca kendi IP'niz, HTTP (80) ve HTTPS (443) herkese.
-3. RDS'in `yildiz-db-sg` grubuna **inbound kuralı** ekleyin: MSSQL (1433), kaynak: `yildiz-web-sg`. (Veritabanına sadece EC2 erişir.)
-4. EC2'ye bağlanıp:
+### EC2 (uygulama sunucusu)
+1. **Launch instance** → Ubuntu 24.04, **t3.micro**, 15 GB disk, yeni key pair. Security group: SSH (22), HTTP (80), HTTPS (443).
+2. Sabit adres için bir **Elastic IP** oluşturup sunucuya bağlayın.
+3. Sunucuya bağlanıp (EC2 Instance Connect):
    ```bash
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs git
-   git clone <repo-adresi> yildiz && cd yildiz && npm ci --omit=dev
-   cp .env.example .env && nano .env      # RDS endpoint, DB_ADMIN_* (RDS ana kullanıcı), DB_USER/DB_PASSWORD (uygulama), SESSION_SECRET, SITE_URL
+   # 1 GB RAM için takas alanı
+   sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   git clone https://github.com/burakmanzak/yildiz-elektronik.git && cd yildiz-elektronik
+   npm ci --omit=dev
+   cp .env.example .env && nano .env   # RDS endpoint, DB_ADMIN_* (RDS ana kullanıcı), DB_PASSWORD, SESSION_SECRET, SITE_URL
+   chmod 600 .env
    ```
-5. Veritabanını ve uygulama kullanıcısını oluşturun (bir kez; SSMS gerekmez):
+4. Veritabanını, tabloları ve kısıtlı uygulama kullanıcısını oluşturun (bir kez):
    ```bash
    npm run veritabani-olustur
+   sed -i '/^DB_ADMIN_/d' .env          # RDS ana kullanıcı bilgisi artık gerekmez
    ```
-   Betik RDS'e ana kullanıcıyla (`DB_ADMIN_USER`) bağlanır; veritabanını, tabloları ve **yalnızca bu veritabanında** okuma/yazma yetkisi olan `yildiz_app` kullanıcısını oluşturur. Uygulama RDS'e her zaman bu kısıtlı kullanıcıyla bağlanır. Bitince `.env`'den `DB_ADMIN_USER` ve `DB_ADMIN_PASSWORD` satırlarını silin.
-6. Uygulamayı sürekli çalışır hale getirin ve 80 portuna yönlendirin:
+   Uygulama RDS'e yalnızca **bu veritabanında** okuma/yazma/tablo oluşturma yetkisi olan `yildiz_app` kullanıcısıyla bağlanır.
+5. Uygulamayı sürekli çalışır hale getirin:
    ```bash
-   sudo npm i -g pm2 && pm2 start npm --name yildiz -- start && pm2 save && pm2 startup
-   sudo apt-get install -y nginx
-   # /etc/nginx/sites-available/default içindeki "location /" bloğunu şu şekilde değiştirin:
-   #   location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host;
-   #                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }
-   sudo systemctl reload nginx
+   sudo npm i -g pm2
+   pm2 start npm --name yildiz -- start && pm2 save
+   sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u ubuntu --hp /home/ubuntu
    ```
-7. Tarayıcıda `http://<EC2-public-IP>` açılır. Alan adı + HTTPS (Let's Encrypt / certbot) kurulunca `.env`'den `COOKIE_SECURE=false` satırını silin.
+6. Nginx ters vekil sunucu (`/etc/nginx/sites-available/yildiz`):
+   ```nginx
+   server {
+       listen 80 default_server;
+       server_name yildizelektronik.tr www.yildizelektronik.tr;
+       client_max_body_size 6m;
+       location / {
+           proxy_pass http://127.0.0.1:3000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/yildiz /etc/nginx/sites-enabled/ && sudo rm /etc/nginx/sites-enabled/default
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+7. Alan adının DNS panelinde **A** kaydını Elastic IP'ye yönlendirin, ardından HTTPS:
+   ```bash
+   sudo apt-get install -y certbot python3-certbot-nginx
+   sudo certbot --nginx -d yildizelektronik.tr -d www.yildizelektronik.tr --redirect
+   sed -i 's|^SITE_URL=.*|SITE_URL=https://yildizelektronik.tr|; /^COOKIE_SECURE=/d' .env && pm2 restart yildiz
+   ```
+   Sertifika certbot tarafından otomatik yenilenir.
 
-> **Maliyet notu:** AWS Free Plan hesabı 6 ay ya da krediler bitene kadar ücretsizdir; süre dolunca ücretli plana geçilmezse hesap kapanır. Billing → Budgets'tan bütçe uyarısı kurun.
+### Küçük veritabanı sunucusu için performans notu
+`db.t3.micro` (1 GB RAM) üzerinde SQL Server, sıralama/gruplama içeren sorgularda bellek beklemesine (`RESOURCE_SEMAPHORE`) düşebiliyor. Bu nedenle kategori ve ürün kataloğu uygulama belleğinde önbelleğe alınır (`src/db.js` → *Katalog önbelleği*): veritabanından dakikada en fazla bir kez basit bir `SELECT` ile okunur; arama, filtre, sıralama ve sayfalama Node.js tarafında yapılır. Yönetim panelinden ürün/kategori değiştiğinde önbellek hemen yenilenir.
+
+### Kodu güncelleme
+```bash
+cd ~/yildiz-elektronik && git pull && npm ci --omit=dev && pm2 restart yildiz
+```
+
+> **Maliyet notu:** AWS Free Plan kredisiyle çalışır. RDS T3 sınıfı "unlimited" modda olduğundan uzun süre yüksek CPU ek kredi tüketebilir; Billing → Bills'ten takip edin. Proje bitince RDS, EC2 ve Elastic IP silinmelidir.
 
 ## Klasör yapısı
 

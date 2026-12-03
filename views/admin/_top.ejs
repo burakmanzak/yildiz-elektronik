@@ -16,7 +16,7 @@
   </nav>
   <div class="admin__right">
     <a href="/" target="_blank" rel="noopener" class="admin__site"><%- include('../partials/icon', { name: 'external' }) %> <span class="hide-sm">Siteyi aç</span></a>
-    <span class="admin__who hide-sm"><span class="avatar avatar--sm"><%= initials(user.full_name) %></span><%= ROLE_LABELS[user.role] %></span>
+    <a href="/hesabim" class="admin__who hide-sm" title="Hesabım: profil ve şifre"><span class="avatar avatar--sm"><%= initials(user.full_name) %></span><%= ROLE_LABELS[user.role] %></a>
     <form method="post" action="/cikis">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button type="submit" class="admin__logout"><%- include('../partials/icon', { name: 'logout' }) %> <span class="hide-sm">Çıkış</span></button>

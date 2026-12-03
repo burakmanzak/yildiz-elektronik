@@ -1,7 +1,7 @@
 # Yıldız Elektronik — TV Yedek Parça Sitesi
 
 BİLP2135 Web ve İnternet Programcılığı II — Gerçek Müşteri Web Projesi
-Müşteri: **Yıldız Elektronik** · Brief: [`docs/BRIEF.md`](docs/BRIEF.md)
+Müşteri: **Yıldız Elektronik** · Brief: [`docs/BRIEF.md`](docs/BRIEF.md) · Brief kanıtı: [`docs/brief-kaniti.pdf`](docs/brief-kaniti.pdf)
 
 | | |
 |---|---|
@@ -182,6 +182,7 @@ src/routes/account.js      Üye ol, giriş, çıkış, hesabım
 src/routes/admin.js        Yönetim paneli (rol bazlı)
 src/routes/api.js          JSON API (/api/urunler, /api/kategoriler)
 db/                        SQL betikleri
+docs/                      Müşteri brief'i (BRIEF.md) ve brief kanıtı (brief-kaniti.pdf)
 scripts/                   Yardımcı komutlar (veritabanı oluşturma, yönetici ekleme)
 views/                     EJS şablonları
 public/                    CSS, JS, logo

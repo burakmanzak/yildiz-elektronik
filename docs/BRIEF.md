@@ -1,6 +1,7 @@
 # Müşteri Brief'i — Yıldız Elektronik Web Sitesi
 
 **Müşteri:** Yıldız Elektronik (İstanbul / Maltepe) — TV yedek parça satışı
+**Brief kanıtı:** [E-posta yazışması — 6 Kasım 2026 (`brief-kaniti.pdf`)](brief-kaniti.pdf)
 **Barındırma:** Amazon Web Services (EC2 + RDS for SQL Server)
 **Referans site:** arkotekelektronik.com (daha modern bir versiyonu)
 
